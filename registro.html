@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pet&Found - Registro y Acceso</title>
 
+    <!-- hCaptcha Invisible Script -->
+    <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="conexion.js"></script>
 
@@ -16,6 +18,8 @@
         button { width: 100%; padding: 10px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; }
         button:hover { background: #218838; }
         button:disabled { background: #9ca3af; cursor: not-allowed; }
+        .btn-guest { background: #4b5563; margin-top: 8px; }
+        .btn-guest:hover { background: #374151; }
         .switch { text-align: center; margin-top: 15px; font-size: 14px; color: #007bff; cursor: pointer; }
         .oculto { display: none; }
         .mensaje { margin-top: 12px; padding: 10px; border-radius: 5px; font-size: 13px; display: none; }
@@ -34,6 +38,7 @@
             <input type="password" id="regPassword" placeholder="Contraseña (mínimo 6 caracteres)" required minlength="6">
             <button type="submit" id="btnRegistro">Registrarse</button>
         </form>
+        <button type="button" class="btn-guest" onclick="dispararAccionConCaptcha('invitado')">🐾 Continuar como Invitado</button>
         <div class="switch" onclick="cambiarVista()">¿Ya tienes cuenta? Inicia sesión</div>
     </div>
 
@@ -44,6 +49,7 @@
             <input type="password" id="loginPassword" placeholder="Contraseña" required>
             <button type="submit" id="btnLogin">Entrar</button>
         </form>
+        <button type="button" class="btn-guest" onclick="dispararAccionConCaptcha('invitado')">🐾 Continuar como Invitado</button>
         <div class="switch" onclick="cambiarVista()">¿No tienes cuenta? Regístrate</div>
     </div>
 
@@ -51,6 +57,8 @@
 </div>
 
 <script>
+    let accionPendiente = null;
+
     function mostrarMensaje(texto, tipo) {
         const m = document.getElementById('mensaje');
         m.textContent = texto;
@@ -63,15 +71,57 @@
         document.getElementById('mensaje').className = 'mensaje';
     }
 
-    // Si ya hay sesión iniciada, ir directo a la página principal (se cambiara despues)
     (async () => {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) window.location.href = 'index.html';
+        // Solo redirige al index si ya tiene una cuenta REAL (no anónima)
+        if (session && !session.user.is_anonymous) {
+            window.location.href = 'index.html';
+        }
     })();
 
-    // ---------- REGISTRO ----------
-    document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+    function dispararAccionConCaptcha(tipo) {
+        accionPendiente = tipo;
+        try {
+            hcaptcha.execute();
+        } catch (e) {
+            console.error(e);
+            mostrarMensaje('Error al invocar hCaptcha.', 'error');
+        }
+    }
+
+    async function onCaptchaTokenReady(tokenCaptcha) {
+        if (!tokenCaptcha) {
+            mostrarMensaje('Verificación de seguridad fallida.', 'error');
+            return;
+        }
+
+        if (accionPendiente === 'invitado') {
+            mostrarMensaje('Creando sesión de invitado...', 'ok');
+            const { error } = await supabaseClient.auth.signInAnonymously({
+                options: { captchaToken: tokenCaptcha }
+            });
+
+            if (error) {
+                mostrarMensaje('Error al entrar como invitado: ' + error.message, 'error');
+                hcaptcha.reset();
+            } else {
+                window.location.href = 'index.html';
+            }
+        } 
+        else if (accionPendiente === 'registro') {
+            await ejecutarRegistroReal(tokenCaptcha);
+        } 
+        else if (accionPendiente === 'login') {
+            await ejecutarLoginReal(tokenCaptcha);
+        }
+    }
+
+    document.getElementById('formRegistro').addEventListener('submit', (e) => {
         e.preventDefault();
+        dispararAccionConCaptcha('registro');
+    });
+
+    async function ejecutarRegistroReal(tokenCaptcha) {
         const btn = document.getElementById('btnRegistro');
         const username = document.getElementById('regUsuario').value.trim();
         const email = document.getElementById('regEmail').value.trim();
@@ -80,15 +130,17 @@
         btn.disabled = true;
         mostrarMensaje('Creando cuenta...', 'ok');
 
-        // El perfil (tabla "perfiles") lo crea un trigger en la base de datos
-        // usando el username enviado en "data". Ya no se inserta desde aquí.
         const { data, error } = await supabaseClient.auth.signUp({
             email: email,
             password: password,
-            options: { data: { username: username } }
+            options: {
+                captchaToken: tokenCaptcha,
+                data: { username: username }
+            }
         });
 
         btn.disabled = false;
+        hcaptcha.reset();
 
         if (error) {
             const msg = /database error/i.test(error.message)
@@ -99,18 +151,19 @@
         }
 
         if (data.session) {
-            // Confirmación por correo desactivada: ya está dentro
             window.location.href = 'index.html';
         } else {
             mostrarMensaje('¡Registro exitoso! Revisa tu correo para confirmar la cuenta y luego inicia sesión.', 'ok');
             cambiarVista();
-            mostrarMensaje('¡Registro exitoso! Revisa tu correo para confirmar la cuenta y luego inicia sesión.', 'ok');
         }
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', (e) => {
+        e.preventDefault();
+        dispararAccionConCaptcha('login');
     });
 
-    // ---------- LOGIN ----------
-    document.getElementById('formLogin').addEventListener('submit', async (e) => {
-        e.preventDefault();
+    async function ejecutarLoginReal(tokenCaptcha) {
         const btn = document.getElementById('btnLogin');
         const identificador = document.getElementById('loginIdentificador').value.trim();
         const password = document.getElementById('loginPassword').value;
@@ -118,13 +171,13 @@
         btn.disabled = true;
         let emailParaLogin = identificador;
 
-        // Si escribió un nombre de usuario, se busca su correo con una función segura (RPC)
         if (!identificador.includes('@')) {
             const { data: correo, error } = await supabaseClient
                 .rpc('correo_por_username', { p_username: identificador });
 
             if (error || !correo) {
                 btn.disabled = false;
+                hcaptcha.reset();
                 mostrarMensaje('El nombre de usuario no existe.', 'error');
                 return;
             }
@@ -133,10 +186,12 @@
 
         const { error } = await supabaseClient.auth.signInWithPassword({
             email: emailParaLogin,
-            password: password
+            password: password,
+            options: { captchaToken: tokenCaptcha }
         });
 
         btn.disabled = false;
+        hcaptcha.reset();
 
         if (error) {
             const msg = /not confirmed/i.test(error.message)
@@ -146,8 +201,10 @@
         } else {
             window.location.href = 'index.html';
         }
-    });
-</script>
+    }
 
+    
+</script>
+<div class="h-captcha" id="hcaptcha-container" data-sitekey="801eb78c-baba-4932-9e02-2b6e379eb304" data-size="invisible" data-callback="onCaptchaTokenReady"> </div>
 </body>
 </html>

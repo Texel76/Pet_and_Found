@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+  
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pet&Found - Red Social de Mascotas Perdidas & Avistadas</title>
@@ -184,6 +187,8 @@
       to { transform: rotate(360deg); }
     }
   </style>
+
+  <div class="h-captcha" id="hcaptcha-container" data-sitekey="801eb78c-baba-4932-9e02-2b6e379eb304" data-size="invisible" data-callback="onCaptchaTokenReady"> </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
