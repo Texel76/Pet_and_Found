@@ -170,31 +170,83 @@ document.getElementById('location-search').addEventListener('keydown', async (e)
   } catch { toast('No se pudo buscar el lugar.', 'error'); }
 });
 
-// --------------------------------------------------------------- sesión / UI
-async function init() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) { window.location.href = 'registro.html'; return; }
-  currentUser = session.user;
+let pendingAnonToken = null;
+window.onCaptchaTokenReady = function(token) {
+  pendingAnonToken = token;
+};
 
-  const { data } = await supabaseClient
-    .from('perfiles').select('username, avatar_url').eq('id', currentUser.id).maybeSingle();
-  currentProfile = data || { username: (currentUser.email || 'usuario').split('@')[0] };
-
-  document.getElementById('user-name').textContent = '@' + currentProfile.username;
-  document.getElementById('user-initial').textContent = currentProfile.username.charAt(0).toUpperCase();
-
-  supabaseClient.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') window.location.href = 'registro.html';
-  });
-
-  await loadPosts();
-}
-
-async function logout() {
+// Función explícita para cerrar sesión (vinculada al botón Salir)
+async function cerrarSesion() {
   await supabaseClient.auth.signOut();
   window.location.href = 'registro.html';
 }
 
+// --------------------------------------------------------------- sesión / UI
+async function init() {
+  let { data: { session } } = await supabaseClient.auth.getSession();
+
+  // Si no hay ninguna sesión, entra como invitado automáticamente
+  if (!session) {
+    let tokenCaptcha = null;
+    try {
+      if (typeof hcaptcha !== 'undefined') {
+        hcaptcha.execute();
+        for (let i = 0; i < 15; i++) {
+          if (pendingAnonToken) { tokenCaptcha = pendingAnonToken; break; }
+          await new Promise(r => setTimeout(r, 200));
+        }
+      }
+    } catch (e) {
+      console.log("hCaptcha automático omitido:", e);
+    }
+
+    const { data: anonData, error: anonErr } = await supabaseClient.auth.signInAnonymously({
+      options: tokenCaptcha ? { captchaToken: tokenCaptcha } : undefined
+    });
+
+    if (!anonErr && anonData?.session) {
+      session = anonData.session;
+    }
+  }
+
+  // Configurar perfil en pantalla
+  if (!session) {
+    currentUser = { id: 'guest-mode', is_anonymous: true };
+    currentProfile = { username: 'invitado' };
+  } else {
+    currentUser = session.user;
+    const isAnon = currentUser.is_anonymous;
+
+    const { data } = await supabaseClient
+      .from('perfiles').select('username, avatar_url').eq('id', currentUser.id).maybeSingle();
+
+    const shortId = currentUser.id.slice(0, 4);
+    currentProfile = data || { 
+      username: isAnon ? `invitado_${shortId}` : (currentUser.email || 'usuario').split('@')[0] 
+    };
+  }
+
+  document.getElementById('user-name').textContent = '@' + currentProfile.username;
+  document.getElementById('user-initial').textContent = currentProfile.username.charAt(0).toUpperCase();
+
+  // Configurar el botón superior derecho según el tipo de usuario
+  const logoutBtn = document.querySelector('.btn-logout');
+  if (logoutBtn) {
+    if (!session || currentUser.is_anonymous) {
+      // Si es invitado: el botón lo lleva al formulario de registro/login
+      logoutBtn.textContent = 'Entrar / Registrarse';
+      logoutBtn.onclick = () => { window.location.href = 'registro.html'; };
+      logoutBtn.title = 'Crear cuenta o iniciar sesión';
+    } else {
+      // Si es usuario real (ej. @texel76): cierra sesión y manda a registro.html
+      logoutBtn.textContent = 'Salir';
+      logoutBtn.onclick = cerrarSesion;
+      logoutBtn.title = 'Cerrar sesión';
+    }
+  }
+
+  await loadPosts();
+}
 // -------------------------------------------------------------- publicaciones
 async function loadPosts() {
   const { data, error } = await supabaseClient
