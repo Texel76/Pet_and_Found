@@ -196,16 +196,15 @@ async function cerrarSesion() {
 
 // --------------------------------------------------------------- sesión / UI
 async function init() {
-  const { data: { session }, error } = await supabaseClient.auth.getSession();
+  let { data: { session } } = await supabaseClient.auth.getSession();
 
-  // Si hay error o no existe sesión real/activa, redirigir a principal y cortar código
-  if (error || !session) {
+  // Si no hay ninguna sesión activa, no se crea invitado a la fuerza aquí.
+  // Se manda a la página principal para que elija entrar o registrarse.
+  if (!session) {
     window.location.href = 'principal.html';
     return;
   }
-  
-  // ... resto del código de inicialización de usuario y posts ...
-}
+
   // Configurar perfil en pantalla
   if (!session) {
     currentUser = null;
@@ -229,11 +228,13 @@ async function init() {
   // Configurar el botón superior derecho según el tipo de usuario
   const logoutBtn = document.querySelector('.btn-logout');
   if (logoutBtn) {
-    if (!session || currentUser?.is_anonymous) {
+    if (currentUser.is_anonymous) {
+      // Si es invitado: lo lleva al registro SIN cerrar su sesión anónima actual
       logoutBtn.textContent = 'Entrar / Registrarse';
       logoutBtn.onclick = () => { window.location.href = 'registro.html'; };
       logoutBtn.title = 'Crear cuenta o iniciar sesión';
     } else {
+      // Si es cuenta real: cierra sesión por completo y manda a principal.html
       logoutBtn.textContent = 'Salir';
       logoutBtn.onclick = cerrarSesion;
       logoutBtn.title = 'Cerrar sesión';
