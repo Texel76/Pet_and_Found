@@ -229,15 +229,15 @@ async function init() {
   const logoutBtn = document.querySelector('.btn-logout');
   if (logoutBtn) {
     if (currentUser.is_anonymous) {
-      // Si es invitado: lo lleva al registro SIN cerrar su sesión anónima actual
-      logoutBtn.textContent = 'Entrar / Registrarse';
-      logoutBtn.onclick = () => { window.location.href = 'registro.html'; };
-      logoutBtn.title = 'Crear cuenta o iniciar sesión';
+      // Como invitado, este botón te lleva a la página principal de bienvenida
+      logoutBtn.textContent = 'Volver';
+      logoutBtn.onclick = () => { window.location.href = 'principal.html'; };
+      logoutBtn.title = 'Volver al menú principal';
     } else {
-      // Si es cuenta real: cierra sesión por completo y manda a principal.html
+      // Si es cuenta real, cierra sesión por completo
       logoutBtn.textContent = 'Salir';
       logoutBtn.onclick = cerrarSesion;
-      logoutBtn.title = 'Cerrar sesión';
+      logoutBtn.title = 'Cerrar sesión y volver al menú principal';
     }
   }
 
