@@ -186,23 +186,26 @@ window.onCaptchaTokenReady = function(token) {
   pendingAnonToken = token;
 };
 
-// Función explícita para cerrar sesión (vinculada al botón Salir)
 async function cerrarSesion() {
-  await supabaseClient.auth.signOut();
-  window.location.href = 'registro.html';
+  // Cierra la sesión en el servidor y limpia el almacenamiento local del navegador
+  await supabaseClient.auth.signOut({ scope: 'local' });
+  localStorage.clear();
+  // Redirige de forma permanente a la página principal de bienvenida
+  window.location.href = 'principal.html';
 }
 
 // --------------------------------------------------------------- sesión / UI
 async function init() {
-  let { data: { session } } = await supabaseClient.auth.getSession();
+  const { data: { session }, error } = await supabaseClient.auth.getSession();
 
-  // Si no hay ninguna sesión activa, no se crea invitado a la fuerza aquí.
-  // Se manda a la página principal para que elija entrar o registrarse.
-  if (!session) {
+  // Si hay error o no existe sesión real/activa, redirigir a principal y cortar código
+  if (error || !session) {
     window.location.href = 'principal.html';
     return;
   }
-
+  
+  // ... resto del código de inicialización de usuario y posts ...
+}
   // Configurar perfil en pantalla
   if (!session) {
     currentUser = null;
