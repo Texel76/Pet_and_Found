@@ -425,18 +425,6 @@ body {
    ========================================================= */
 
 @media (max-width: 768px) {
-  
-  /* Mapa arriba y sidebar (estadísticas, filtros y feed) debajo en móvil */
-  .app-container .map-container {
-    order: -1;
-    height: 300px !important;
-    min-height: 280px;
-  }
-
-  .app-container .social-sidebar {
-    order: 1;
-  }
-
   body {
     height: auto;
     min-height: 100vh;
@@ -548,7 +536,7 @@ body {
     white-space: nowrap;
   }
 
-  /* Contenedor principal: feed y mapa apilados */
+  /* Contenedor principal: mapa arriba y sidebar debajo en móvil */
   .app-container {
     display: flex;
     flex-direction: column;
@@ -556,7 +544,24 @@ body {
     min-height: calc(100vh - 110px);
   }
 
-  .social-sidebar {
+  .app-container .map-container {
+    order: -1;
+    display: block !important;
+    width: 100% !important;
+    height: 300px !important;
+    min-height: 300px;
+    position: relative;
+  }
+
+  .app-container .map-container #pet-map {
+    display: block !important;
+    width: 100% !important;
+    height: 300px !important;
+    min-height: 300px;
+  }
+
+  .app-container .social-sidebar {
+    order: 1;
     width: 100% !important;
     max-width: 100%;
     height: auto !important;
@@ -575,20 +580,6 @@ body {
 
   .filter-chip {
     flex-shrink: 0;
-  }
-
-  /* Mapa con altura cómoda en teléfono */
-  .map-container {
-    display: block !important;
-    width: 100% !important;
-    height: 340px !important;
-    min-height: 320px;
-    position: relative;
-  }
-
-  #pet-map {
-    height: 100%;
-    width: 100%;
   }
 
   .map-legend {

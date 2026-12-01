@@ -111,9 +111,27 @@ function closeStatusCard() {
 const initialCoords = [5.33573, -72.3939]; // Ubicacion de Yopal
 const map = L.map('pet-map', { zoomControl: false }).setView(initialCoords, 13);
 
-if (window.innerWidth <= 768 && typeof map !== 'undefined' && map) {
-  setTimeout(() => map.invalidateSize(), 150);
+function refreshMapSize() {
+  if (typeof map !== 'undefined' && map) {
+    map.invalidateSize();
+  }
 }
+
+setTimeout(refreshMapSize, 150);
+setTimeout(refreshMapSize, 450);
+
+window.addEventListener('load', () => {
+  refreshMapSize();
+  setTimeout(refreshMapSize, 300);
+});
+
+const mapEl = document.getElementById('pet-map');
+if (mapEl && typeof ResizeObserver !== 'undefined') {
+  const mapObserver = new ResizeObserver(() => refreshMapSize());
+  mapObserver.observe(mapEl);
+}
+
+window.addEventListener('resize', refreshMapSize);
 
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -352,6 +370,7 @@ function renderFeed() {
     ? list.map(postHTML).join('')
     : '<div class="empty-state">Aún no hay publicaciones aquí. ¡Sé el primero en publicar!</div>';
   renderMarkers(list);
+  refreshMapSize();
 }
 
 function renderMarkers(list) {
