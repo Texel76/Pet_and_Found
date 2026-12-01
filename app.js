@@ -196,28 +196,11 @@ async function cerrarSesion() {
 async function init() {
   let { data: { session } } = await supabaseClient.auth.getSession();
 
-  // Si no hay ninguna sesión, entra como invitado automáticamente
+  // Si no hay ninguna sesión activa, no se crea invitado a la fuerza aquí.
+  // Se manda a la página principal para que elija entrar o registrarse.
   if (!session) {
-    let tokenCaptcha = null;
-    try {
-      if (typeof hcaptcha !== 'undefined') {
-        hcaptcha.execute();
-        for (let i = 0; i < 15; i++) {
-          if (pendingAnonToken) { tokenCaptcha = pendingAnonToken; break; }
-          await new Promise((r) => setTimeout(r, 200));
-        }
-      }
-    } catch (e) {
-      console.log('hCaptcha automático omitido:', e);
-    }
-
-    const { data: anonData, error: anonErr } = await supabaseClient.auth.signInAnonymously({
-      options: tokenCaptcha ? { captchaToken: tokenCaptcha } : undefined,
-    });
-
-    if (!anonErr && anonData?.session) {
-      session = anonData.session;
-    }
+    window.location.href = 'principal.html';
+    return;
   }
 
   // Configurar perfil en pantalla
