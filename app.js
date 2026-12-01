@@ -110,6 +110,11 @@ function closeStatusCard() {
 // ---------------------------------------------------------------------- mapa
 const initialCoords = [5.33573, -72.3939]; // Ubicacion de Yopal
 const map = L.map('pet-map', { zoomControl: false }).setView(initialCoords, 13);
+
+if (window.innerWidth <= 768 && typeof map !== 'undefined' && map) {
+  setTimeout(() => map.invalidateSize(), 150);
+}
+
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,

@@ -425,6 +425,18 @@ body {
    ========================================================= */
 
 @media (max-width: 768px) {
+  
+  /* Mapa arriba y sidebar (estadísticas, filtros y feed) debajo en móvil */
+  .app-container .map-container {
+    order: -1;
+    height: 300px !important;
+    min-height: 280px;
+  }
+
+  .app-container .social-sidebar {
+    order: 1;
+  }
+
   body {
     height: auto;
     min-height: 100vh;
