@@ -411,3 +411,122 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   .collage-fondo { animation: none; transform: rotate(-3deg); }
 }
+
+  /* ADAPTACIÓN MÓVIL */
+
+@media (max-width: 768px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Barra superior adaptable en móvil */
+  .navbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0.75rem 1rem;
+  }
+
+    font-size: 1.05rem;
+  }
+
+  .search-bar {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .nav-right {
+    gap: 8px;
+  }
+
+  .btn-primary-post {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-logout {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+
+  /* Contenedor principal: feed y mapa apilados */
+  .app-container {
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - 110px);
+  }
+
+  .social-sidebar {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0.75rem 1rem;
+  }
+
+  /* Filtros desplazables horizontalmente sin romper el ancho */
+  .feed-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .filter-chip {
+    flex-shrink: 0;
+  }
+
+  /* Mapa con altura cómoda en teléfono */
+  .map-container {
+    width: 100%;
+    height: 340px;
+    min-height: 320px;
+    position: relative;
+  }
+
+  #pet-map {
+    height: 100%;
+    width: 100%;
+  }
+
+  .map-legend {
+    font-size: 0.72rem;
+    padding: 8px 10px;
+  }
+
+  /* Modal de publicación en móvil */
+  .modal-card {
+    width: 94vw;
+    max-width: 94vw;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 1.15rem;
+  }
+
+  .radio-group {
+    grid-template-columns: 1fr;
+  }
+
+  /* Landing (principal.html) en móvil */
+  .landing-main {
+    padding: 1.75rem 1rem 3rem;
+  }
+
+  .landing-banner {
+    padding: 1.35rem;
+  }
+
+  /* Collage de registro.html menos denso en pantallas angostas */
+  .collage-fondo {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .collage-fondo img {
+    height: 115px;
+  }
+}
