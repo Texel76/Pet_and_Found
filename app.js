@@ -186,10 +186,12 @@ window.onCaptchaTokenReady = function(token) {
   pendingAnonToken = token;
 };
 
-// Función explícita para cerrar sesión (vinculada al botón Salir)
 async function cerrarSesion() {
-  await supabaseClient.auth.signOut();
-  window.location.href = 'registro.html';
+  // Cierra la sesión en el servidor y limpia el almacenamiento local del navegador
+  await supabaseClient.auth.signOut({ scope: 'local' });
+  localStorage.clear();
+  // Redirige de forma permanente a la página principal de bienvenida
+  window.location.href = 'principal.html';
 }
 
 // --------------------------------------------------------------- sesión / UI
@@ -226,11 +228,13 @@ async function init() {
   // Configurar el botón superior derecho según el tipo de usuario
   const logoutBtn = document.querySelector('.btn-logout');
   if (logoutBtn) {
-    if (!session || currentUser?.is_anonymous) {
+    if (currentUser.is_anonymous) {
+      // Si es invitado: lo lleva al registro SIN cerrar su sesión anónima actual
       logoutBtn.textContent = 'Entrar / Registrarse';
       logoutBtn.onclick = () => { window.location.href = 'registro.html'; };
       logoutBtn.title = 'Crear cuenta o iniciar sesión';
     } else {
+      // Si es cuenta real: cierra sesión por completo y manda a principal.html
       logoutBtn.textContent = 'Salir';
       logoutBtn.onclick = cerrarSesion;
       logoutBtn.title = 'Cerrar sesión';

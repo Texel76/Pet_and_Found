@@ -75,7 +75,7 @@
             <input type="password" class="auth-input" id="regPassword" placeholder="Contraseña (mínimo 6 caracteres)" required minlength="6">
             <button type="submit" class="btn-primary-post btn-auth-submit" id="btnRegistro">Registrarse</button>
         </form>
-        <button type="button" class="btn-guest" onclick="dispararAccionConCaptcha('invitado')">🐾 Continuar como Invitado</button>
+        <button type="button" class="btn-guest" onclick="continuarComoInvitado()">🐾 Continuar como Invitado</button>
         <div class="auth-switch" onclick="cambiarVista()">¿Ya tienes cuenta? Inicia sesión</div>
     </div>
 
@@ -86,7 +86,7 @@
             <input type="password" class="auth-input" id="loginPassword" placeholder="Contraseña" required>
             <button type="submit" class="btn-primary-post btn-auth-submit" id="btnLogin">Entrar</button>
         </form>
-        <button type="button" class="btn-guest" onclick="dispararAccionConCaptcha('invitado')">🐾 Continuar como Invitado</button>
+        <button type="button" class="btn-guest" onclick="continuarComoInvitado()">🐾 Continuar como Invitado</button>
         <div class="auth-switch" onclick="cambiarVista()">¿No tienes cuenta? Regístrate</div>
     </div>
 
@@ -96,6 +96,20 @@
 <div class="h-captcha" id="hcaptcha-container" data-sitekey="801eb78c-baba-4932-9e02-2b6e379eb304" data-size="invisible" data-callback="onCaptchaTokenReady"></div>
 
 <script>
+
+    async function continuarComoInvitado() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+
+    // Si ya tiene una sesión de invitado activa, vuelve directo al index sin crear otra
+    if (session && session.user.is_anonymous) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    // Si NO tiene sesión previa, ejecuta el captcha y crea una nueva
+    dispararAccionConCaptcha('invitado');
+}
+
     let accionPendiente = null;
 
     function mostrarMensaje(texto, tipo) {
@@ -152,6 +166,13 @@
     });
 
     async function ejecutarRegistroReal(tokenCaptcha) {
+        // --- LIMPIAR SESIÓN DE INVITADO PREVIA SI EXISTE ---
+        const { data: { session: sesionActual } } = await supabaseClient.auth.getSession();
+        if (sesionActual && sesionActual.user.is_anonymous) {
+            await supabaseClient.auth.signOut({ scope: 'local' });
+        }
+        // ---------------------------------------------------
+
         const btn = document.getElementById('btnRegistro');
         const username = document.getElementById('regUsuario').value.trim();
         const email = document.getElementById('regEmail').value.trim();
@@ -194,7 +215,14 @@
         dispararAccionConCaptcha('login');
     });
 
-    async function ejecutarLoginReal(tokenCaptcha) {
+async function ejecutarLoginReal(tokenCaptcha) {
+        // --- LIMPIAR SESIÓN DE INVITADO PREVIA SI EXISTE ---
+        const { data: { session: sesionActual } } = await supabaseClient.auth.getSession();
+        if (sesionActual && sesionActual.user.is_anonymous) {
+            await supabaseClient.auth.signOut({ scope: 'local' });
+        }
+        // ---------------------------------------------------
+
         const btn = document.getElementById('btnLogin');
         const identificador = document.getElementById('loginIdentificador').value.trim();
         const password = document.getElementById('loginPassword').value;
