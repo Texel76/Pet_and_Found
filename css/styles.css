@@ -39,6 +39,10 @@
   font-family: var(--font-family);
 }
 
+.map-legend {
+  display: none !important;
+}
+
 body {
   height: 100vh;
   display: flex;
