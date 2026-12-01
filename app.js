@@ -21,8 +21,17 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 
+// Interpreta timestamps sin sufijo de zona como UTC para evitar desfases de horas
+function parseUtc(iso) {
+  const s = String(iso ?? '').trim();
+  if (!s) return NaN;
+  return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z').getTime();
+}
+
 function timeAgo(iso) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  const ts = parseUtc(iso);
+  if (Number.isNaN(ts)) return '';
+  const s = (Date.now() - ts) / 1000;
   if (s < 60) return 'Hace un momento';
   const m = Math.floor(s / 60);
   if (m < 60) return `Hace ${m} min`;
@@ -51,6 +60,7 @@ function toast(msg, type = 'ok') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.className = 'toast'), 3500);
 }
+
 function setStatusAnalyzing() {
   const card = document.getElementById('status-card');
   const spinner = document.getElementById('status-spinner');
@@ -96,6 +106,7 @@ function closeStatusCard() {
   const card = document.getElementById('status-card');
   if (card) card.style.display = 'none';
 }
+
 // ---------------------------------------------------------------------- mapa
 const initialCoords = [5.33573, -72.3939]; // Ubicacion de Yopal
 const map = L.map('pet-map', { zoomControl: false }).setView(initialCoords, 13);
@@ -193,15 +204,15 @@ async function init() {
         hcaptcha.execute();
         for (let i = 0; i < 15; i++) {
           if (pendingAnonToken) { tokenCaptcha = pendingAnonToken; break; }
-          await new Promise(r => setTimeout(r, 200));
+          await new Promise((r) => setTimeout(r, 200));
         }
       }
     } catch (e) {
-      console.log("hCaptcha automático omitido:", e);
+      console.log('hCaptcha automático omitido:', e);
     }
 
     const { data: anonData, error: anonErr } = await supabaseClient.auth.signInAnonymously({
-      options: tokenCaptcha ? { captchaToken: tokenCaptcha } : undefined
+      options: tokenCaptcha ? { captchaToken: tokenCaptcha } : undefined,
     });
 
     if (!anonErr && anonData?.session) {
@@ -211,7 +222,7 @@ async function init() {
 
   // Configurar perfil en pantalla
   if (!session) {
-    currentUser = { id: 'guest-mode', is_anonymous: true };
+    currentUser = null;
     currentProfile = { username: 'invitado' };
   } else {
     currentUser = session.user;
@@ -221,8 +232,8 @@ async function init() {
       .from('perfiles').select('username, avatar_url').eq('id', currentUser.id).maybeSingle();
 
     const shortId = currentUser.id.slice(0, 4);
-    currentProfile = data || { 
-      username: isAnon ? `invitado_${shortId}` : (currentUser.email || 'usuario').split('@')[0] 
+    currentProfile = data || {
+      username: isAnon ? `invitado_${shortId}` : (currentUser.email || 'usuario').split('@')[0],
     };
   }
 
@@ -232,13 +243,11 @@ async function init() {
   // Configurar el botón superior derecho según el tipo de usuario
   const logoutBtn = document.querySelector('.btn-logout');
   if (logoutBtn) {
-    if (!session || currentUser.is_anonymous) {
-      // Si es invitado: el botón lo lleva al formulario de registro/login
+    if (!session || currentUser?.is_anonymous) {
       logoutBtn.textContent = 'Entrar / Registrarse';
       logoutBtn.onclick = () => { window.location.href = 'registro.html'; };
       logoutBtn.title = 'Crear cuenta o iniciar sesión';
     } else {
-      // Si es usuario real (ej. @texel76): cierra sesión y manda a registro.html
       logoutBtn.textContent = 'Salir';
       logoutBtn.onclick = cerrarSesion;
       logoutBtn.title = 'Cerrar sesión';
@@ -247,6 +256,7 @@ async function init() {
 
   await loadPosts();
 }
+
 // -------------------------------------------------------------- publicaciones
 async function loadPosts() {
   const { data, error } = await supabaseClient
@@ -269,7 +279,7 @@ async function loadPosts() {
 function updateStats() {
   const lost = allPosts.filter((p) => p.tipo === 'lost').length;
   const dayAgo = Date.now() - 24 * 3600 * 1000;
-  const sighted = allPosts.filter((p) => p.tipo === 'sighted' && new Date(p.created_at).getTime() >= dayAgo).length;
+  const sighted = allPosts.filter((p) => p.tipo === 'sighted' && parseUtc(p.created_at) >= dayAgo).length;
   document.getElementById('stat-lost').textContent = lost;
   document.getElementById('stat-sighted').textContent = sighted;
 }
@@ -288,7 +298,7 @@ function postHTML(p) {
   const lost = p.tipo === 'lost';
   const author = p.perfiles?.username || 'Usuario';
   const likes = p.likes || [];
-  const liked = likes.some((l) => l.user_id === currentUser.id);
+  const liked = currentUser ? likes.some((l) => l.user_id === currentUser.id) : false;
   const nComments = p.comentarios?.[0]?.count ?? 0;
   const hasCoords = p.lat != null && p.lng != null;
   const dist = (userCoords && hasCoords)
@@ -320,16 +330,16 @@ function postHTML(p) {
     </div>
 
     <div class="post-actions">
-      <button class="action-btn ${liked ? 'liked' : ''}" onclick="toggleLike(${p.id}, this)">
+      <button type="button" class="action-btn ${liked ? 'liked' : ''}" onclick="toggleLike(${p.id}, this)">
         <span class="icon">❤️</span> <span class="count">${likes.length}</span>
       </button>
-      <button class="action-btn" onclick="toggleComments(${p.id})">
+      <button type="button" class="action-btn" onclick="toggleComments(${p.id})">
         <span class="icon">💬</span> <span class="count" id="ccount-${p.id}">${nComments} pistas</span>
       </button>
-      <button class="action-btn" onclick="sharePost(${p.id})">
+      <button type="button" class="action-btn" onclick="sharePost(${p.id})">
         <span class="icon">📲</span> Difundir
       </button>
-      ${p.user_id === currentUser.id ? `<button class="action-btn danger" onclick="deletePost(${p.id})">🗑️ Borrar</button>` : ''}
+      ${currentUser && p.user_id === currentUser.id ? `<button type="button" class="action-btn danger" onclick="deletePost(${p.id})">🗑️ Borrar</button>` : ''}
     </div>
 
     <div class="comments-section" id="comments-${p.id}">
@@ -337,7 +347,7 @@ function postHTML(p) {
       <div class="add-comment-box">
         <input type="text" id="comment-input-${p.id}" maxlength="500" placeholder="Escribe una pista o comentario..."
                onkeydown="if(event.key==='Enter') sendComment(${p.id})">
-        <button onclick="sendComment(${p.id})">Enviar</button>
+        <button type="button" onclick="sendComment(${p.id})">Enviar</button>
       </div>
     </div>
   </article>`;
@@ -379,6 +389,7 @@ function filterFeed(type, btn) {
 
 // --------------------------------------------------------------------- likes
 async function toggleLike(id, btn) {
+  if (!currentUser) return toast('Inicia sesión para dar like.', 'error');
   const p = allPosts.find((x) => x.id === id);
   if (!p) return;
   const liked = (p.likes || []).some((l) => l.user_id === currentUser.id);
@@ -427,6 +438,7 @@ async function loadComments(id) {
 }
 
 async function sendComment(id) {
+  if (!currentUser) return toast('Inicia sesión para comentar.', 'error');
   const input = document.getElementById(`comment-input-${id}`);
   const texto = input.value.trim();
   if (!texto) return;
@@ -473,6 +485,12 @@ function togglePostModal() {
   document.getElementById('post-modal').classList.toggle('active');
 }
 
+document.getElementById('post-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'post-modal') {
+    e.target.classList.remove('active');
+  }
+});
+
 function resetPostForm() {
   document.getElementById('post-form').reset();
   selectedFile = null;
@@ -502,7 +520,7 @@ function cancelPickOnMap(reopen = false) {
   pickingOnMap = false;
   document.getElementById('map-hint').classList.remove('show');
   document.getElementById('pet-map').style.cursor = '';
-  document.getElementById('post-modal').classList.add('active');
+  if (reopen) document.getElementById('post-modal').classList.add('active');
 }
 
 document.getElementById('btn-pick-map').addEventListener('click', startPickOnMap);
@@ -562,11 +580,11 @@ function comprimirParaIA(archivo, maxAncho = 512) {
   });
 }
 
-// ----------------------------------------------------------- publicar (subir) CON FILTRO DE IA Y OPTIMIZACIÓN
 // ----------------------------------------------------------- publicar (subir) EN SEGUNDO PLANO
 async function submitPost(e) {
   e.preventDefault();
 
+  if (!currentUser) return toast('Inicia sesión para publicar en el radar.', 'error');
   if (!selectedFile) return toast('Agrega una fotografía de la mascota.', 'error');
   if (!pickedCoords) return toast('Marca la ubicación en el mapa o usa tu ubicación.', 'error');
 
@@ -597,12 +615,12 @@ async function submitPost(e) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify({
           imagenBase64: base64Liviano,
-          mimeType: 'image/jpeg'
-        })
+          mimeType: 'image/jpeg',
+        }),
       });
 
       if (!respuestaValidacion.ok) {
@@ -649,14 +667,12 @@ async function submitPost(e) {
       await loadPosts();
       focusOnMap(coordsToUse.lat, coordsToUse.lng);
       setStatusFinished(true);
-
     } catch (err) {
       console.error(err);
       setStatusFinished(false, err?.message || 'un error inesperado al subir');
     }
   })();
 }
-
 
 init().catch((err) => {
   console.error(err);

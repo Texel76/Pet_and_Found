@@ -73,6 +73,10 @@
   .btn-primary-post { padding: 0.55rem 0.9rem; font-size: 0.78rem; }
 }
 
+/* =========================================================
+   PÁGINA PRINCIPAL (LANDING) Y ACCESO / REGISTRO
+   ========================================================= */
+
 body.page-scroll {
   height: auto;
   min-height: 100vh;
@@ -98,8 +102,8 @@ body.page-scroll {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #FFE5E9;
-  color: var(--primary-red);
+  background: #DCFCE7;
+  color: #059669;
   font-size: 0.78rem;
   font-weight: 800;
   padding: 6px 14px;
@@ -147,11 +151,21 @@ body.page-scroll {
   font-weight: 700;
   font-size: 0.92rem;
   text-decoration: none;
-  transition: background 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .btn-hero-secondary:hover {
   background: var(--gray-light);
+  border-color: #CBD5E1;
+}
+
+.btn-primary-post.btn-login-green {
+  background: #10B981;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+}
+
+.btn-primary-post.btn-login-green:hover {
+  background: #059669;
 }
 
 /* Tarjetas informativas */
@@ -189,7 +203,7 @@ body.page-scroll {
 
 .info-icon.lost { background: #FFE5E9; }
 .info-icon.sighted { background: var(--amber-bg); }
-.info-icon.radar { background: #DBEAFE; }
+.info-icon.radar { background: #DCFCE7; }
 
 .info-card h3 {
   font-size: 1.05rem;
@@ -206,7 +220,7 @@ body.page-scroll {
 
 /* Banner inferior */
 .landing-banner {
-  background: var(--dark);
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
   color: var(--white);
   border-radius: var(--radius-lg);
   padding: 2rem;
@@ -276,6 +290,7 @@ body.auth-page {
   z-index: 2;
   background: rgba(255, 255, 255, 0.97);
   border: 1px solid var(--gray-border);
+  border-top: 4px solid #10B981;
   padding: 1.75rem;
   border-radius: var(--radius-lg);
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
@@ -309,9 +324,9 @@ body.auth-page {
 }
 
 .auth-input:focus {
-  border-color: var(--primary-red);
+  border-color: #10B981;
   background: var(--white);
-  box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.15);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
 }
 
 .btn-auth-submit {
@@ -319,6 +334,12 @@ body.auth-page {
   justify-content: center;
   padding: 0.8rem;
   margin-top: 4px;
+  background: #10B981;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+}
+
+.btn-auth-submit:hover {
+  background: #059669;
 }
 
 .btn-auth-submit:disabled {
@@ -331,7 +352,7 @@ body.auth-page {
   margin-top: 14px;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--primary-red);
+  color: #059669;
   cursor: pointer;
 }
 
@@ -360,6 +381,31 @@ body.auth-page {
   display: block;
   background: #DCFCE7;
   color: #166534;
+}
+
+/* Botón de acceso como invitado en registro/login */
+.btn-guest {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--dark-card);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+
+.btn-guest:hover {
+  background: var(--dark);
+}
+
+.btn-guest:disabled,
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

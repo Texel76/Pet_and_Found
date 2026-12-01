@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-
   <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
-  
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pet&Found - Red Social de Mascotas Perdidas & Avistadas</title>
@@ -24,7 +23,16 @@
 
   <header class="navbar">
     <div class="brand">
-      <div class="logo-badge">📍🐾</div>
+      <div class="logo-badge" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+          <path d="M16 3C11.3 3 7.5 6.8 7.5 11.5C7.5 17.9 16 29 16 29C16 29 24.5 17.9 24.5 11.5C24.5 6.8 20.7 3 16 3Z" fill="#E11D48"/>
+          <circle cx="16" cy="12.5" r="2.2" fill="#FFFFFF"/>
+          <circle cx="12.8" cy="10.2" r="1.35" fill="#FFFFFF"/>
+          <circle cx="19.2" cy="10.2" r="1.35" fill="#FFFFFF"/>
+          <circle cx="13.8" cy="14.6" r="1.2" fill="#FFFFFF"/>
+          <circle cx="18.2" cy="14.6" r="1.2" fill="#FFFFFF"/>
+        </svg>
+      </div>
       <div class="brand-text">
         <h1>Pet&Found</h1>
         <span>Radar Social</span>
@@ -35,12 +43,15 @@
     <div class="search-bar">
       <span class="search-icon">🔍</span>
       <input type="text" id="location-search" placeholder="Buscar ciudad, barrio o dirección y pulsa Enter...">
-      <button type="button" class="btn-locate" id="btn-locate" title="Usar mi ubicación GPS">🎯 Mi Radar</button>
+      <button type="button" class="btn-locate" id="btn-locate" title="Usar mi ubicación GPS">
+        <span class="radar-dot" aria-hidden="true"></span>
+        <span>Mi Radar</span>
+      </button>
     </div>
 
     <!-- Acciones de Usuario -->
     <div class="nav-right">
-      <button class="btn-primary-post" onclick="togglePostModal()">
+      <button type="button" class="btn-primary-post" onclick="togglePostModal()">
         <span>➕</span> Publicar Avistamiento / Pérdida
       </button>
 
@@ -48,7 +59,7 @@
         <div class="user-avatar-initial" id="user-initial">?</div>
         <span class="online-indicator"></span>
         <span class="user-name" id="user-name"></span>
-        <button class="btn-logout" onclick="logout()">Salir</button>
+        <button type="button" class="btn-logout" onclick="logout()">Salir</button>
       </div>
     </div>
   </header>
@@ -61,22 +72,43 @@
       <!-- Métricas -->
       <section class="radar-stats">
         <div class="stat-box lost">
-          <span class="stat-num" id="stat-lost">0</span>
-          <span class="stat-text">Perdidos</span>
+          <div class="stat-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5"/>
+              <path d="M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5"/>
+              <path d="M8 14v.5"/>
+              <path d="M16 14v.5"/>
+              <path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>
+              <path d="M4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444c0-1.061-.162-2.2-.493-3.309m-9.243-6.082A8.801 8.801 0 0 1 12 5c.78 0 1.5.108 2.161.306"/>
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-num" id="stat-lost">0</span>
+            <span class="stat-text">Perdidos</span>
+          </div>
         </div>
+
         <div class="stat-box sighted">
-          <span class="stat-num" id="stat-sighted">0</span>
-          <span class="stat-text">Avistados (24 h)</span>
+          <div class="stat-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-num" id="stat-sighted">0</span>
+            <span class="stat-text">Avistados (24 h)</span>
+          </div>
         </div>
       </section>
 
       <!-- Filtros -->
       <nav class="feed-filters">
-        <button class="filter-chip active" onclick="filterFeed('all', this)">Todos</button>
-        <button class="filter-chip lost" onclick="filterFeed('lost', this)">🚨 Perdidos</button>
-        <button class="filter-chip sighted" onclick="filterFeed('sighted', this)">👀 Avistamientos</button>
-        <button class="filter-chip dog" onclick="filterFeed('dog', this)">🐶 Perros</button>
-        <button class="filter-chip cat" onclick="filterFeed('cat', this)">🐱 Gatos</button>
+        <button type="button" class="filter-chip active" onclick="filterFeed('all', this)">Todos</button>
+        <button type="button" class="filter-chip lost" onclick="filterFeed('lost', this)">🚨 Perdidos</button>
+        <button type="button" class="filter-chip sighted" onclick="filterFeed('sighted', this)">👀 Avistamientos</button>
+        <button type="button" class="filter-chip dog" onclick="filterFeed('dog', this)">🐶 Perros</button>
+        <button type="button" class="filter-chip cat" onclick="filterFeed('cat', this)">🐱 Gatos</button>
       </nav>
 
       <!-- Feed (se llena desde Supabase con app.js) -->
@@ -169,7 +201,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  
+
   <!-- Ventana flotante de carga en segundo plano -->
   <div id="status-card" style="display: none; position: fixed; right: 20px; bottom: 20px; z-index: 9999; background: #ffffff; color: #111827; border: 1px solid #e5e7eb; border-left: 5px solid #2563eb; border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.18); max-width: 360px; align-items: flex-start; justify-content: space-between; gap: 12px;">
     <div style="display: flex; align-items: center; gap: 12px;">
@@ -188,7 +220,7 @@
     }
   </style>
 
-  <div class="h-captcha" id="hcaptcha-container" data-sitekey="801eb78c-baba-4932-9e02-2b6e379eb304" data-size="invisible" data-callback="onCaptchaTokenReady"> </div>
+  <div class="h-captcha" id="hcaptcha-container" data-sitekey="801eb78c-baba-4932-9e02-2b6e379eb304" data-size="invisible" data-callback="onCaptchaTokenReady"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="conexion.js"></script>
