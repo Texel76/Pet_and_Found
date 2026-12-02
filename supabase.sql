@@ -1,13 +1,11 @@
--- =====================================================================
--- Pet&Found - Esquema de Supabase
+--Pet&Found - Esquema de Supabase
 -- Ejecutar completo en: Supabase > SQL Editor > New query > Run
 --
 -- Si ya habías creado la tabla "perfiles" (con columna "correo") y no tiene
 -- datos importantes, descomenta la siguiente línea para recrearla:
 -- drop table if exists public.perfiles cascade;
--- =====================================================================
 
--- 1) PERFILES (uno por usuario de auth.users) --------------------------
+-- 1) PERFILES (uno por usuario de auth.users)
 create table if not exists public.perfiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text not null,
@@ -17,7 +15,7 @@ create table if not exists public.perfiles (
 create unique index if not exists perfiles_username_unico
   on public.perfiles (lower(username));
 
--- 2) PUBLICACIONES -----------------------------------------------------
+-- 2) PUBLICACIONES --
 create table if not exists public.publicaciones (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid() references public.perfiles(id) on delete cascade,
@@ -33,7 +31,7 @@ create table if not exists public.publicaciones (
 );
 create index if not exists publicaciones_created_idx on public.publicaciones (created_at desc);
 
--- 3) COMENTARIOS (pistas) ----------------------------------------------
+-- 3) COMENTARIOS (pistas) --
 create table if not exists public.comentarios (
   id bigint generated always as identity primary key,
   post_id bigint not null references public.publicaciones(id) on delete cascade,
@@ -43,14 +41,14 @@ create table if not exists public.comentarios (
 );
 create index if not exists comentarios_post_idx on public.comentarios (post_id);
 
--- 4) LIKES ---------------------------------------------------------------
+-- 4) LIKES --
 create table if not exists public.likes (
   post_id bigint not null references public.publicaciones(id) on delete cascade,
   user_id uuid not null default auth.uid() references public.perfiles(id) on delete cascade,
   primary key (post_id, user_id)
 );
 
--- 5) TRIGGER: crear el perfil automáticamente al registrarse ------------
+-- 5) TRIGGER: crear el perfil automáticamente al registrarse --
 --    (así registro.html no necesita insertar en "perfiles", y funciona
 --     aunque la confirmación por correo esté activada)
 create or replace function public.handle_new_user()
@@ -90,7 +88,7 @@ $$;
 revoke all on function public.correo_por_username(text) from public;
 grant execute on function public.correo_por_username(text) to anon, authenticated;
 
--- 7) ROW LEVEL SECURITY ---------------------------------------------------
+-- 7) ROW LEVEL SECURITY --
 alter table public.perfiles       enable row level security;
 alter table public.publicaciones  enable row level security;
 alter table public.comentarios    enable row level security;
