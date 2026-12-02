@@ -1,11 +1,16 @@
 /* Usuario en la barra superior */
 .user-pill { display: flex; align-items: center; gap: 8px; cursor: default; position: relative; }
 .user-avatar-initial {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: var(--primary-red); color: var(--white);
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800; border: 2px solid var(--gray-border);
-  flex-shrink: 0;
+  width: 40px; 
+  height: 40px; 
+  border-radius: 50%;
+  background: var(--dark); 
+  color: var(--white);
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  font-weight: 800; 
+  border: 2px solid var(--gray-border);
 }
 .user-pill .online-indicator { left: 28px; right: auto; }
 .user-name { font-size: 0.8rem; font-weight: 700; color: var(--dark); }
