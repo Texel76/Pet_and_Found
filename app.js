@@ -166,20 +166,67 @@ function focusPost(id) {
   if (markers[id]) markers[id].openPopup();
 }
 
+async function obtenerUbicacionPorIP() {
+  // Respaldo gratuito vía HTTPS cuando el PC no tiene GPS o el SO bloquea la ubicación
+  const res = await fetch('https://ipapi.co/json/');
+  if (!res.ok) throw new Error('No se pudo obtener ubicación de respaldo.');
+  const data = await res.json();
+  if (!data.latitude || !data.longitude) {
+    throw new Error('Ubicación por IP no disponible.');
+  }
+  return {
+    lat: parseFloat(data.latitude),
+    lng: parseFloat(data.longitude),
+    accuracy: 2500, // Radio aproximado de ciudad/sector
+    esAproximada: true,
+  };
+}
+
 function locateUser() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('Tu navegador no soporta geolocalización.'));
+    const aplicarCoords = (coords) => {
+      userCoords = { lat: coords.lat, lng: coords.lng };
+      if (userCircle) map.removeLayer(userCircle);
+      userCircle = L.circle([userCoords.lat, userCoords.lng], {
+        color: '#3B82F6',
+        fillColor: '#60A5FA',
+        fillOpacity: 0.25,
+        radius: Math.max(coords.accuracy || 150, 120),
+      }).addTo(map);
+      resolve(coords);
+    };
+
+    const usarRespaldoIP = async () => {
+      try {
+        const ipCoords = await obtenerUbicacionPorIP();
+        aplicarCoords(ipCoords);
+      } catch {
+        reject(new Error('No se pudo detectar tu ubicación. Márcala manualmente en el mapa.'));
+      }
+    };
+
+    if (!navigator.geolocation) {
+      return usarRespaldoIP();
+    }
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (userCircle) map.removeLayer(userCircle);
-        userCircle = L.circle([userCoords.lat, userCoords.lng], {
-          color: '#3B82F6', fillColor: '#60A5FA', fillOpacity: 0.25, radius: 300,
-        }).addTo(map);
-        resolve(userCoords);
+        aplicarCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          esAproximada: false,
+        });
       },
-      () => reject(new Error('No se pudo obtener tu ubicación. Revisa los permisos del navegador.')),
-      { enableHighAccuracy: true, timeout: 10000 }
+      (err) => {
+        // Si el usuario denegó el permiso explícitamente, se le avisa
+        if (err.code === err.PERMISSION_DENIED) {
+          return reject(new Error('Permiso de ubicación denegado en el navegador.'));
+        }
+        // Si falló por TIMEOUT o falta de GPS en el PC, usamos el respaldo por IP
+        usarRespaldoIP();
+      },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
     );
   });
 }
@@ -512,12 +559,65 @@ function resetPostForm() {
   document.getElementById('coords-label').textContent = 'Aún no has marcado el punto en el mapa.';
 }
 
+// Función auxiliar para convertir coordenadas (lat, lng) en dirección legible
+async function autocompletarDireccion(lat, lng) {
+  const placeInput = document.getElementById('pet-place');
+  if (!placeInput) return;
+
+  const valorAnterior = placeInput.value;
+  placeInput.placeholder = 'Obteniendo dirección...';
+
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+
+    if (data?.address) {
+      const a = data.address;
+      // Construye una dirección limpia: calle/carrera + barrio + ciudad
+      const partes = [
+        a.road || a.pedestrian || a.suburb || a.neighbourhood,
+        a.neighbourhood && a.road ? a.neighbourhood : (a.suburb && a.road ? a.suburb : ''),
+        a.city || a.town || a.village
+      ].filter(Boolean);
+
+      placeInput.value = partes.length
+        ? partes.join(', ')
+        : data.display_name.split(',').slice(0, 3).join(',').trim();
+    } else if (data?.display_name) {
+      placeInput.value = data.display_name.split(',').slice(0, 3).join(',').trim();
+    }
+  } catch (err) {
+    console.warn('No se pudo autocompletar la dirección:', err);
+    if (!placeInput.value) placeInput.value = valorAnterior;
+  } finally {
+    placeInput.placeholder = 'Calle, esquina o punto de referencia';
+  }
+}
+
 function setPickedCoords(lat, lng) {
   pickedCoords = { lat, lng };
   if (pickMarker) map.removeLayer(pickMarker);
-  pickMarker = L.marker([lat, lng]).addTo(map);
+
+  // Creamos el marcador arrastrable
+  pickMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+
+  // Al arrastrar y soltar el pin, actualiza coordenadas y dirección automáticamente
+  pickMarker.on('dragend', async (e) => {
+    const pos = e.target.getLatLng();
+    pickedCoords = { lat: pos.lat, lng: pos.lng };
+    document.getElementById('coords-label').textContent =
+      `✅ Punto ajustado (${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)})`;
+    await autocompletarDireccion(pos.lat, pos.lng);
+  });
+
   document.getElementById('coords-label').textContent =
-    `✅ Punto marcado (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+    `✅ Punto marcado (${lat.toFixed(5)}, ${lng.toFixed(5)}) — Puedes arrastrar el pin`;
+
+  // Autocompleta la dirección al elegir en el mapa o usar GPS
+  autocompletarDireccion(lat, lng);
 }
 
 function startPickOnMap() {
@@ -537,11 +637,26 @@ function cancelPickOnMap(reopen = false) {
 document.getElementById('btn-pick-map').addEventListener('click', startPickOnMap);
 
 document.getElementById('btn-use-gps').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-use-gps');
+  btn.disabled = true;
+  btn.textContent = '⏳ Buscando...';
+
   try {
     const c = await locateUser();
     setPickedCoords(c.lat, c.lng);
-    map.flyTo([c.lat, c.lng], 16);
-  } catch (err) { toast(err.message, 'error'); }
+    map.flyTo([c.lat, c.lng], c.esAproximada ? 14 : 16);
+
+    toast(
+      c.esAproximada
+        ? 'Ubicación aproximada detectada. Puedes ajustarla en el mapa.'
+        : 'Ubicación detectada correctamente.'
+    );
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🎯 Usar mi ubicación';
+  }
 });
 
 // Selección y vista previa de la foto
